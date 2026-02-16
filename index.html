@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>新春開運占卜</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+    <style>
+        :root {
+            --gold: #b8962e; 
+            --red: #c0392b;
+            --bg: #fff5f5;   
+            --card-w: 68px;
+            --card-h: 115px;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: #333; 
+            font-family: -apple-system, "PingFang TC", "Noto Sans TC", sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+            padding: env(safe-area-inset-top) 20px env(safe-area-inset-bottom) 20px;
+            box-sizing: border-box;
+        }
+
+        #intro-ui {
+            text-align: center;
+            transition: opacity 0.6s ease;
+            z-index: 1500;
+        }
+
+        h1 { color: var(--red); font-size: 2rem; letter-spacing: 5px; margin-bottom: 10px; }
+        
+        .blessings {
+            font-size: 1.2rem;
+            line-height: 2;
+            color: var(--red);
+            margin-bottom: 40px;
+            font-weight: bold;
+        }
+
+        #startBtn {
+            padding: 16px 60px;
+            background: linear-gradient(135deg, #e74c3c 0%, #c0392b 100%);
+            color: white; 
+            border: none;
+            border-radius: 35px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            box-shadow: 0 6px 20px rgba(192, 57, 43, 0.3);
+            transition: transform 0.2s;
+            cursor: pointer;
+        }
+        #startBtn:active { transform: scale(0.95); }
+
+        .deck-container {
+            position: absolute;
+            width: 100%;
+            height: 60vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.8s;
+            pointer-events: none;
+        }
+
+        .card {
+            width: var(--card-w);
+            height: var(--card-h);
+            position: absolute;
+            transition: all 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+        }
+
+        .card.flipped .card-inner { transform: rotateY(180deg); }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            border-radius: 10px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.12); 
+            border: 1px solid rgba(184, 150, 46, 0.2);
+            box-sizing: border-box;
+        }
+
+        .card-front {
+            background-image: url('back.jpg');
+            background-size: cover;
+            background-position: center;
+            background-color: #eee;
+        }
+
+        .card-back { background: white; transform: rotateY(180deg); overflow: hidden; }
+        .card-back img { width: 100%; height: 100%; object-fit: cover; }
+
+        #result-panel {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-height: 50vh;
+            background: rgba(255, 255, 255, 0.98);
+            padding: 25px;
+            border-radius: 25px;
+            border: 2px solid var(--red);
+            display: none;
+            backdrop-filter: blur(20px);
+            z-index: 3000;
+            overflow-y: auto;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.1);
+            box-sizing: border-box;
+        }
+
+        .res-title { font-size: 1.5rem; color: var(--red); margin-bottom: 15px; text-align: center; font-weight: bold; }
+        
+        #resDesc { 
+            font-size: 1.1rem; 
+            line-height: 1.6; 
+            color: #444; 
+            text-align: center; 
+            white-space: pre-wrap;
+            padding: 0 5px;
+        }
+
+        .close-btn {
+            background: #f8f9fa; 
+            border: 1px solid #ddd; 
+            color: #666; 
+            border-radius: 20px; 
+            padding: 10px 30px; 
+            margin-top: 25px; 
+            font-size: 0.9rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="intro-ui">
+        <h1>🧧 恭賀新禧 🧧</h1>
+        <div class="blessings">
+            歲歲平安，萬事如意<br>
+            招財進寶，福氣滿門
+        </div>
+        <button id="startBtn" onclick="runCeremony()">新春開運占卜</button>
+    </div>
+
+    <div class="deck-container" id="deck"></div>
+
+    <div id="result-panel">
+        <div class="res-title" id="resName"></div>
+        <div id="resDesc"></div>
+        <div style="text-align: center;">
+            <button class="close-btn" onclick="location.reload()">重新占卜</button>
+        </div>
+    </div>
+
+    <script>
+        // 內建新春運勢牌意資料
+        const tarotDeckData = [
+            { n: "0 愚者", u: "新春大吉！今年是冒險的好時機，勇敢嘗試新事物將有驚喜收穫。" },
+            { n: "1 魔術師", u: "靈感湧現！開春展現才華，您的創意將轉化為實際的成功與財富。" },
+            { n: "2 女教皇", u: "心境祥和。新春宜沉潛靜心，直覺會帶領您做出最正確的開運決策。" },
+            { n: "3 女皇", u: "豐收之年！物質生活富足，家庭和睦，是個充滿愛與享受的春季。" },
+            { n: "4 皇帝", u: "事業亨通！今年將掌握主導權，憑藉毅力能建立穩固的事業版圖。" },
+            { n: "5 教皇", u: "貴人扶助！新春期間多聽長輩教導，將獲得珍貴的資源與庇佑。" },
+            { n: "6 戀人", u: "良緣降臨！人際關係如春風拂面，單身者有機會遇到理想對象。" },
+            { n: "7 戰車", u: "勢如破竹！開春即展現強大行動力，克服困難後必能達成目標。" },
+            { n: "8 力量", u: "以柔克剛。溫柔的力量能化解衝突，今年展現耐心將收獲圓滿。" },
+            { n: "9 隱者", u: "智慧進階。新春適合規劃未來，深度思考將為您點亮前進的明燈。" },
+            { n: "10 命運之輪", u: "鴻運當頭！好運即將旋轉而至，抓住變化的契機將翻轉人生。" },
+            { n: "11 正義", u: "各項計畫公平順遂。付出將得到合理回報，是個公道如意的好年。" },
+            { n: "12 倒吊人", u: "換個角度。暫時的等待是為了更好的出發，新觀點將帶來開運契機。" },
+            { n: "13 死亡", u: "除舊佈新！告別過去的不順，新的希望即將在春天萌芽重生。" },
+            { n: "14 節制", u: "身心平衡。情緒與生活調和順暢，人際溝通將如魚得水。" },
+            { n: "15 惡魔", u: "正視慾望。今年財運旺盛，但需注意理財，避免過度開銷。" },
+            { n: "16 塔", u: "破舊立新。突破瓶頸的震撼將帶來更堅固的根基，迎接新氣象。" },
+            { n: "17 星星", u: "希望無限！新春定下的目標將如星辰般閃耀，前景一片光明。" },
+            { n: "18 月亮", u: "靜待霧散。直覺敏銳，只要保持平常心，春天的迷霧終將散去。" },
+            { n: "19 太陽", u: "大放異彩！新春運勢最強勁，充滿活力與喜悅，萬事稱心如意。" },
+            { n: "20 審判", u: "好消息到！過去的努力獲得肯定，事業與生活將迎來重大轉機。" },
+            { n: "21 世界", u: "圓滿達成！今年將迎來階段性的成功，生活穩定且各方皆得意。" }
+        ];
+
+        const container = document.getElementById('deck');
+        const cards = [];
+        let shuffledIndices = [];
+
+        function init() {
+            shuffledIndices = Array.from({length: 22}, (_, i) => i);
+            shuffledIndices.sort(() => Math.random() - 0.5);
+
+            for (let i = 0; i < 22; i++) {
+                const cardIndex = shuffledIndices[i]; 
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.dataset.realIndex = cardIndex; 
+                
+                card.innerHTML = `
+                    <div class="card-inner">
+                        <div class="card-face card-front"></div>
+                        <div class="card-face card-back">
+                            <img src="${cardIndex}.jpg">
+                        </div>
+                    </div>`;
+                container.appendChild(card);
+                cards.push(card);
+            }
+        }
+
+        async function runCeremony() {
+            document.getElementById('intro-ui').style.opacity = '0';
+            setTimeout(() => { document.getElementById('intro-ui').style.display = 'none'; }, 600);
+            
+            container.style.opacity = '1';
+            container.style.pointerEvents = 'auto';
+
+            cards.forEach((c, i) => {
+                const x = i < 7 ? -75 : (i > 14 ? 75 : 0);
+                c.style.transform = `translateX(${x}px) rotate(${Math.random()*10-5}deg)`;
+            });
+            await new Promise(r => setTimeout(r, 900));
+            
+            cards.forEach(c => c.style.transform = 'none');
+            await new Promise(r => setTimeout(r, 700));
+
+            const radius = 175;
+            const startAngle = 195;
+            const step = (195 - -15) / 21;
+            cards.forEach((c, i) => {
+                const angle = startAngle - (i * step);
+                const rad = angle * Math.PI / 180;
+                const x = Math.cos(rad) * radius;
+                const y = -Math.sin(rad) * radius + 60;
+                const rotate = 90 - angle;
+                c.style.transform = `translate(${x}px, ${y}px) rotate(${rotate}deg)`;
+                c.onclick = () => selectCard(c);
+            });
+        }
+
+        function selectCard(card) {
+            if (card.classList.contains('flipped')) return;
+            
+            const realIndex = card.dataset.realIndex; 
+            const data = tarotDeckData[realIndex];
+
+            cards.forEach(c => c.style.opacity = c === card ? '1' : '0.1');
+            card.style.zIndex = '2000';
+            
+            card.classList.add('flipped');
+            card.style.transform = `translate(0, -120px) scale(2.4) rotate(0deg)`;
+
+            setTimeout(() => {
+                document.getElementById('resName').innerText = data.n;
+                document.getElementById('resDesc').innerText = data.u;
+                document.getElementById('result-panel').style.display = 'block';
+            }, 600);
+        }
+
+        window.onload = init;
+    </script>
+</body>
+</html>
